@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Doctors - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html" class="active">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Manage Doctors</h1>
+            <p>Register new doctors, view all registered doctors, and manage them.</p>
+        </header>
+
+        <!-- Register Doctor Form -->
+        <section class="add-doctor">
+            <h2>Register New Doctor</h2>
+            <form id="registerDoctorForm">
+                <div class="form-group">
+                    <label for="first_name">First Name:</label>
+                    <input type="text" id="first_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="last_name">Last Name:</label>
+                    <input type="text" id="last_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <div class="password-container">
+                        <input type="password" id="password" required>
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('password')"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="license_number">License Number:</label>
+                    <input type="text" id="license_number" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone:</label>
+                    <input type="tel" id="phone" required>
+                </div>
+                <div class="form-group">
+                    <label for="hospital_name">Hospital Name:</label>
+                    <input type="text" id="hospital_name" required placeholder="Enter hospital name">
+                </div>
+                <div class="form-group">
+                    <label for="specialization">Specialization:</label>
+                    <input type="text" id="specialization" required>
+                </div>
+                <button type="submit" class="btn" id="submitDoctorButton">Register Doctor</button>
+                <button type="button" id="cancelEditButton" class="btn cancel-btn hidden" onclick="resetDoctorForm()">Cancel Edit</button>
+            </form>
+        </section>
+
+        <!-- Doctors List -->
+        <section class="doctors-list">
+            <h2>All Doctors</h2>
+            <table id="doctorsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Specialization</th>
+                        <th>Hospital</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Doctors will be loaded here -->
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <script>
+        console.log('Script loaded');
+        const API_BASE = "http://localhost:5000";
+        console.log('API_BASE:', API_BASE);
+        let editingDoctorId = null;
+
+        // Load doctors on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDoctors();
+        });
+
+        // Register doctor form submit
+        document.getElementById('registerDoctorForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            console.log('Form submitted');
+            if (editingDoctorId) {
+                updateDoctor(editingDoctorId);
+            } else {
+                registerDoctor();
+            }
+        });
+
+        function registerDoctor() {
+            console.log('registerDoctor called');
+            const first_name = document.getElementById('first_name').value;
+            const last_name = document.getElementById('last_name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const license_number = document.getElementById('license_number').value;
+            const phone = document.getElementById('phone').value;
+            const hospital_name = document.getElementById('hospital_name').value;
+            const specialization = document.getElementById('specialization').value;
+
+            console.log('Form data:', { first_name, last_name, email, password, license_number, phone, hospital_name, specialization });
+
+            fetch(`${API_BASE}/api/doctors/register`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ first_name, last_name, email, password, license_number, phone, hospital_name, specialization })
+            })
+            .then(async response => {
+                const text = await response.text();
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers.get('content-type'));
+                console.log('Raw response text:', text);
+
+                let data = {};
+                try {
+                    data = text ? JSON.parse(text) : {};
+                } catch (e) {
+                    console.error('JSON parse error:', e);
+                }
+
+                if (!response.ok) {
+                    const message = data.error || data.message || `HTTP error! status: ${response.status}`;
+                    throw new Error(message);
+                }
+
+                return data;
+            })
+            .then(data => {
+                if (data.message) {
+                    alert('Doctor registered successfully!');
+                    loadDoctors();
+                    document.getElementById('registerDoctorForm').reset();
+                } else {
+                    alert('Error: ' + (data.error || data.message || 'Unknown server response'));
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                alert('Doctor registration failed: ' + error.message + '. Make sure you are accessing the page through http://localhost:8000/');
+            });
+        }
+
+        function loadDoctors() {
+            fetch(`${API_BASE}/api/doctors`)
+            .then(response => response.json())
+            .then(doctors => {
+                const tbody = document.querySelector('#doctorsTable tbody');
+                tbody.innerHTML = '';
+                doctors.forEach(doctor => {
+                    const row = `
+                        <tr>
+                            <td>${doctor.id}</td>
+                            <td>${doctor.first_name} ${doctor.last_name}</td>
+                            <td>${doctor.email}</td>
+                            <td>${doctor.specialization}</td>
+                            <td>${doctor.hospital_name}</td>
+                            <td>Active</td>
+                            <td>
+                                <button onclick="editDoctor(${doctor.id})">Edit</button>
+                                <button onclick="deleteDoctor(${doctor.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function editDoctor(id) {
+            fetch(`${API_BASE}/api/doctors/${id}`)
+            .then(response => response.json())
+            .then(doctor => {
+                document.getElementById('first_name').value = doctor.first_name;
+                document.getElementById('last_name').value = doctor.last_name;
+                document.getElementById('email').value = doctor.email;
+                document.getElementById('password').value = '';
+                document.getElementById('password').required = false;
+                document.getElementById('license_number').value = doctor.license_number;
+                document.getElementById('phone').value = doctor.phone;
+                document.getElementById('hospital_name').value = doctor.hospital_name;
+                document.getElementById('specialization').value = doctor.specialization;
+                editingDoctorId = id;
+                document.getElementById('submitDoctorButton').textContent = 'Update Doctor';
+                document.getElementById('cancelEditButton').classList.remove('hidden');
+            })
+            .catch(error => {
+                console.error('Error loading doctor data:', error);
+                alert('Unable to load doctor details for editing.');
+            });
+        }
+
+        function resetDoctorForm() {
+            editingDoctorId = null;
+            document.getElementById('registerDoctorForm').reset();
+            document.getElementById('submitDoctorButton').textContent = 'Register Doctor';
+            document.getElementById('cancelEditButton').classList.add('hidden');
+            document.getElementById('password').required = true;
+        }
+
+        function updateDoctor(id) {
+            const first_name = document.getElementById('first_name').value;
+            const last_name = document.getElementById('last_name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const license_number = document.getElementById('license_number').value;
+            const phone = document.getElementById('phone').value;
+            const hospital_name = document.getElementById('hospital_name').value;
+            const specialization = document.getElementById('specialization').value;
+
+            const payload = { first_name, last_name, email, license_number, phone, hospital_name, specialization };
+            if (password.trim()) {
+                payload.password = password;
+            }
+
+            fetch(`${API_BASE}/api/doctors/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                alert(data.message || 'Doctor updated successfully!');
+                loadDoctors();
+                resetDoctorForm();
+            })
+            .catch(error => {
+                console.error('Update error:', error);
+                alert('Doctor update failed: ' + error.message);
+            });
+        }
+
+        function deleteDoctor(id) {
+            if (confirm('Are you sure you want to delete this doctor?')) {
+                console.log('Deleting doctor with ID:', id);
+                fetch(`${API_BASE}/api/doctors/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    console.log('Delete response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(text => {
+                    console.log('Delete response text:', text);
+                    try {
+                        const data = text ? JSON.parse(text) : { message: 'Doctor deleted successfully' };
+                        alert(data.message || 'Doctor deleted successfully!');
+                        loadDoctors(); // Refresh the list
+                    } catch (e) {
+                        console.error('JSON parse error:', e);
+                        alert('Doctor deleted successfully!');
+                        loadDoctors(); // Refresh the list anyway
+                    }
+                })
+                .catch(error => {
+                    console.error('Delete error:', error);
+                    alert('Error deleting doctor: ' + error.message);
+                });
+            }
+        }
+
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling;
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -11,11 +11,12 @@
 
 
   <script>
-    const userId = localStorage.getItem("user_id");
-    if (!userId) {
-      alert("You must be logged in to access this page");
-      window.location.href = "sign in.html";
-    }
+    // Temporarily disabled for testing
+    // const userId = localStorage.getItem("user_id");
+    // if (!userId) {
+    //   alert("You must be logged in to access this page");
+    //   window.location.href = "sign in.html";
+    // }
   </script>
 
 </head>
@@ -70,111 +71,90 @@
     <h1>Hospitals Offering Sickle Cell Services</h1>
 
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search hospitals...">
+      <input type="text" id="searchInput" placeholder="Search hospitals or doctors...">
       <button onclick="searchHospital()">Search</button>
     </div>
 
-    <div id="hospitalList">
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Nakuru County Referral & Teaching Hospital</h2>
-        <p><strong>City:</strong> <span class="city">Nakuru</span></p>
-        <p><strong>Location:</strong> Along Hospital Road, near Nyayo Gardens</p>
-        <p><strong>Service:</strong> Dedicated Haemophilia & Sickle Cell Care Unit</p>
-        <p><strong>Notes:</strong> 24-hour clinic for sickle cell patients</p>
-        <p><strong>Doctor:</strong> Dr. Karen Wanja</p>
-        <a href="book appointment.html?hospital=Nakuru County Referral & Teaching Hospital&doctor=Dr. Karen Wanja&doctor_id=1"
-          class="booking">Book Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Mediheal Hospital Nakuru</h2>
-        <p><strong>City:</strong> <span class="city">Nakuru</span></p>
-        <p><strong>Location:</strong> Kenyatta Avenue, opposite Westside Mall</p>
-        <p><strong>Service:</strong> Hematology Support</p>
-        <p><strong>Notes:</strong> Private hospital</p>
-        <p><strong>Doctor:</strong> Dr. Janice Njeri</p>
-        <a href="book appointment.html?hospital=Mediheal Hospital Nakuru&doctor=Dr. Janice Njeri&doctor_id=2"
-          class="booking">Book
-          Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Naivasha County Referral Hospital</h2>
-        <p><strong>City:</strong> <span class="city">Nakuru</span></p>
-        <p><strong>Location:</strong> Moi South Lake Road, near Naivasha Stadium</p>
-        <p><strong>Service:</strong> Referral Care</p>
-        <p><strong>Notes:</strong> Level 5 facility</p>
-        <p><strong>Doctor:</strong> Dr.Patricia Ombuya</p>
-        <a href="book appointment.html?hospital=Naivasha County Referral Hospital&doctor=Dr.Patricia Ombuya&doctor_id=3"
-          class="booking">Book
-          Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Rhein-Valley Hospital</h2>
-        <p><strong>City:</strong> <span class="city">Nakuru</span></p>
-        <p><strong>Location:</strong> Pipeline area, off Nairobi–Nakuru Highway</p>
-        <p><strong>Service:</strong> Community Care</p>
-        <p><strong>Notes:</strong> NGO hospital</p>
-        <p><strong>Doctor:</strong> Dr. Simon Okelo</p>
-        <a href="book appointment.html?hospital=Rhein-Valley Hospital&doctor=Dr. Simon Okelo&doctor_id=4"
-          class="booking">Book
-          Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>St. Mary’s Mission Hospital Gilgil</h2>
-        <p><strong>City:</strong> <span class="city">Nakuru</span></p>
-        <p><strong>Location:</strong> Gilgil town, along Nairobi–Nakuru Highway</p>
-        <p><strong>Service:</strong> Supportive Care</p>
-        <p><strong>Notes:</strong> Mission hospital</p>
-        <p><strong>Doctor:</strong> Dr. Kate Maina</p>
-        <a href="book appointment.html?hospital=St. Mary's Mission Hospital Gilgil&doctor=Dr. Kate Maina&doctor_id=5"
-          class="booking">Book Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Aga Khan University Hospital</h2>
-        <p><strong>City:</strong> <span class="city">Nairobi</span></p>
-        <p><strong>Location:</strong> 3rd Parklands Avenue, near Diamond Plaza</p>
-        <p><strong>Service:</strong> Specialized Hematology & Sickle Cell Management</p>
-        <p><strong>Notes:</strong> Tertiary hospital</p>
-        <p><strong>Doctor:</strong> Dr. Patel Shiv</p>
-        <a href="book appointment.html?hospital=Aga Khan University Hospital&doctor=Dr. Patel Shiv&doctor_id=6"
-          class="booking">Book Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Comprehensive Sickle Cell Management Center</h2>
-        <p><strong>City:</strong> <span class="city">Nairobi</span></p>
-        <p><strong>Location:</strong> Eastleigh, near Pumwani Maternity Hospital</p>
-        <p><strong>Service:</strong> Dedicated SCD Management</p>
-        <p><strong>Notes:</strong> NGO-based, focused on children</p>
-        <p><strong>Doctor:</strong> Dr. Michael Njoroge</p>
-        <a href="book appointment.html?hospital=Comprehensive Sickle Cell Management Center&doctor=Dr. Michael Njoroge&doctor_id=7"
-          class="booking">Book Appointment</a>
-      </div>
-
-      <div class="hospital-card">
-        <h2><i class="fa-solid fa-hospital icon"></i>Mbagathi County Referral Hospital</h2>
-        <p><strong>City:</strong> <span class="city">Nairobi</span></p>
-        <p><strong>Location:</strong> Mbagathi Way, next to Kenyatta Market</p>
-        <p><strong>Service:</strong> Sickle Cell Afya Dhabiti Program</p>
-        <p><strong>Notes:</strong> Public hospital</p>
-        <p><strong>Doctor:</strong> Dr. Alice Mbatia</p>
-        <a href="book appointment.html?hospital=Mbagathi County Referral Hospital&doctor=Dr. Alice Mbatia&doctor_id=8"
-          class="booking">Book Appointment</a>
-      </div>
+    <div id="loadingMessage" style="text-align: center; padding: 20px;">
+      <p>Loading available doctors and hospitals...</p>
     </div>
+
+    <div id="hospitalList">
+      <!-- Doctors will be loaded dynamically here -->
+    </div>
+
     <script>
+      const API_BASE = "http://localhost:5000";
+
+      // Load doctors when page loads
+      document.addEventListener('DOMContentLoaded', function() {
+        loadDoctors();
+      });
+
+      async function loadDoctors() {
+        console.log('Loading doctors from API...');
+        try {
+          const response = await fetch(`${API_BASE}/api/doctors`);
+          console.log('API response status:', response.status);
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const doctors = await response.json();
+          console.log('Loaded doctors:', doctors);
+
+          const hospitalList = document.getElementById('hospitalList');
+          const loadingMessage = document.getElementById('loadingMessage');
+
+          // Hide loading message
+          loadingMessage.style.display = 'none';
+
+          if (doctors.length === 0) {
+            hospitalList.innerHTML = '<p style="text-align: center; padding: 20px;">No doctors available at the moment.</p>';
+            return;
+          }
+
+          // Create one card per doctor
+          let html = '';
+          doctors.forEach(doctor => {
+            const hospitalName = doctor.hospital_name || 'Unknown Hospital';
+            const hospitalCity = doctor.hospital_city || 'Nakuru';
+            const hospitalLocation = doctor.hospital_location || hospitalName;
+            const hospitalService = doctor.hospital_service || 'Hematology & Sickle Cell Care';
+            const hospitalNotes = doctor.hospital_notes || 'Professional medical care available';
+            const doctorName = `Dr. ${doctor.first_name} ${doctor.last_name}`;
+
+            html += `
+              <div class="hospital-card">
+                <h2><i class="fa-solid fa-hospital icon"></i>${hospitalName}</h2>
+                <p><strong>City:</strong> <span class="city">${hospitalCity}</span></p>
+                <p><strong>Location:</strong> ${hospitalLocation}</p>
+                <p><strong>Service:</strong> ${hospitalService}</p>
+                <p><strong>Notes:</strong> ${hospitalNotes}</p>
+                <p><strong>Doctor:</strong> ${doctorName}</p>
+                <p><strong>Specialization:</strong> ${doctor.specialization}</p>
+                <a href="book appointment.html?hospital=${encodeURIComponent(hospitalName)}&doctor=${encodeURIComponent(doctorName)}&doctor_id=${doctor.id}"
+                  class="booking">Book Appointment with ${doctor.first_name}</a>
+              </div>`;
+          });
+
+          hospitalList.innerHTML = html;
+
+        } catch (error) {
+          console.error('Error loading doctors:', error);
+          document.getElementById('loadingMessage').innerHTML = '<p style="color: red;">Error loading doctors. Please try again later.</p>';
+        }
+      }
+
       function searchHospital() {
         const input = document.getElementById("searchInput").value.toLowerCase();
         const cards = document.querySelectorAll(".hospital-card");
 
         cards.forEach(card => {
-          const city = card.querySelector(".city").textContent.toLowerCase();
-          card.style.display = city.includes(input) ? "block" : "none";
+          const cardText = card.textContent.toLowerCase();
+          const isVisible = cardText.includes(input);
+          card.style.display = isVisible ? "block" : "none";
         });
       }
 

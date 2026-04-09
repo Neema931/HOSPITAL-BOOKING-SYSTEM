@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - Appointments</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html" class="active">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Appointments Management</h1>
+            <p>Manage all patient and doctor appointments from one place.</p>
+        </header>
+
+        <!-- Add Appointment Form -->
+        <section class="card">
+            <h2>Add New Appointment</h2>
+            <form id="add-appt-form" class="appt-form">
+                <div class="form-row">
+                    <label>User ID:</label>
+                    <input type="number" id="user-id" required placeholder="Enter patient user ID">
+                </div>
+
+                <div class="form-row">
+                    <label>Full Name:</label>
+                    <input type="text" id="full-name" required placeholder="Enter full name">
+                </div>
+
+                <div class="form-row">
+                    <label>Phone:</label>
+                    <input type="text" id="phone" required placeholder="Enter phone number">
+                </div>
+
+                <div class="form-row">
+                    <label>Email:</label>
+                    <input type="email" id="email" required placeholder="Enter email">
+                </div>
+
+                <div class="form-row">
+                    <label>Hospital:</label>
+                    <input type="text" id="hospital" required placeholder="Enter hospital">
+                </div>
+
+                <div class="form-row">
+                    <label>Doctor Name:</label>
+                    <input type="text" id="doctor-name" required placeholder="Enter doctor name">
+                </div>
+
+                <div class="form-row">
+                    <label>Doctor ID:</label>
+                    <input type="number" id="doctor-id" required placeholder="Enter doctor ID">
+                </div>
+
+                <div class="form-row">
+                    <label>Date:</label>
+                    <input type="date" id="appt-date" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Time:</label>
+                    <input type="time" id="appt-time" required>
+                </div>
+
+                <button type="submit" class="btn">Add Appointment</button>
+            </form>
+        </section>
+
+        <!-- Appointments Table -->
+        <section class="card">
+            <h2>All Appointments</h2>
+            <table class="appt-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User ID</th>
+                        <th>Full Name</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Hospital</th>
+                        <th>Doctor</th>
+                        <th>Doctor ID</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="appointments-table-body">
+                    <!-- Populated dynamically via JS -->
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+const API_BASE = "http://127.0.0.1:5000";
+document.addEventListener("DOMContentLoaded", () => {
+    const tableBody = document.querySelector("#appointments-table-body");
+
+    // Load all upcoming appointments (admin)
+    async function loadAppointments() {
+        tableBody.innerHTML = "";
+        try {
+            const res = await fetch(`${API_BASE}/api/appointments`);
+            const appointments = await res.json();
+
+            if (appointments.length === 0) {
+                tableBody.innerHTML = "<tr><td colspan='12'>No upcoming appointments.</td></tr>";
+                return;
+            }
+
+            appointments.forEach(a => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${a.id}</td>
+                    <td>${a.user_id || ''}</td>
+                    <td>${a.full_name}</td>
+                    <td>${a.phone}</td>
+                    <td>${a.email}</td>
+                    <td>${a.hospital}</td>
+                    <td>${a.doctor}</td>
+                    <td>${a.doctor_id || ''}</td>
+                    <td>${a.preferred_date}</td>
+                    <td>${a.preferred_time}</td>
+                    <td>${a.status}</td>
+                    <td>
+                        ${a.status === 'pending' ? `<button onclick='approveAppointment(${a.id})'>Approve</button>` : ''}
+                        <button onclick='editAppointment(${a.id})'>Edit</button>
+                        <button onclick='deleteAppointment(${a.id})'>Delete</button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        } catch (err) {
+            console.error("Failed to load appointments:", err);
+            tableBody.innerHTML = "<tr><td colspan='12'>Error loading appointments.</td></tr>";
+        }
+    }
+
+    // Add new appointment form
+    const addForm = document.getElementById("add-appt-form");
+    addForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = {
+            user_id: document.getElementById("user-id").value,
+            full_name: document.getElementById("full-name").value,
+            phone: document.getElementById("phone").value,
+            email: document.getElementById("email").value,
+            hospital: document.getElementById("hospital").value,
+            doctor: document.getElementById("doctor-name").value,
+            doctor_id: document.getElementById("doctor-id").value,
+            preferred_date: document.getElementById("appt-date").value,
+            preferred_time: document.getElementById("appt-time").value
+        };
+
+        try {
+            const res = await fetch(`${API_BASE}/appointments`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (res.status === 201) {
+                alert(result.message);
+                addForm.reset();
+                loadAppointments(); 
+            } else {
+                alert("Error: " + result.message);
+            }
+        } catch (err) {
+            alert("Server error: " + err);
+        }
+    });
+
+    // Approve appointment
+    window.approveAppointment = async (id) => {
+        try {
+            const res = await fetch(`${API_BASE}/appointments/${id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ status: "approved" })
+            });
+            const result = await res.json();
+            if (res.ok) {
+                alert(result.message);
+                loadAppointments(); 
+            } else {
+                alert("Error: " + result.message);
+            }
+        } catch (err) {
+            alert("Server error: " + err);
+        }
+    };
+
+    // Delete appointment
+    window.deleteAppointment = async (id) => {
+        if (!confirm("Are you sure you want to delete this appointment?")) return;
+        try {
+            const res = await fetch(`${API_BASE}/appointments`, {
+                method: "DELETE",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({appointment_id: id})
+            });
+            const result = await res.json();
+            alert(result.message);
+            loadAppointments();
+        } catch (err) {
+            alert("Server error: " + err);
+        }
+    };
+
+    // Edit appointment
+    window.editAppointment = async (id) => {
+        try {
+            const res = await fetch(`${API_BASE}/appointments/${id}`);
+            const a = await res.json();
+            const newDate = prompt("Enter new date (YYYY-MM-DD):", a.preferred_date);
+            const newTime = prompt("Enter new time (HH:MM):", a.preferred_time);
+            const newStatus = prompt("Enter status (pending/approved/cancelled):", a.status);
+            if (!newDate || !newTime) return;
+
+            const updateRes = await fetch(`${API_BASE}/appointments/${id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    full_name: a.full_name,
+                    phone: a.phone,
+                    email: a.email,
+                    hospital: a.hospital,
+                    doctor: a.doctor,
+                    doctor_id: a.doctor_id,
+                    preferred_date: newDate,
+                    preferred_time: newTime,
+                    status: newStatus
+                })
+            });
+            const updateResult = await updateRes.json();
+            if (updateRes.ok) {
+                alert(updateResult.message);
+                loadAppointments();
+            } else {
+                alert('Error: ' + updateResult.message);
+            }
+        } catch (err) {
+            alert('Error editing appointment: ' + err);
+        }
+    };
+
+    // Initial load
+    loadAppointments();
+});
+</script>
+</body>
+</html>

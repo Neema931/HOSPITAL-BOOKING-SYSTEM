@@ -47,8 +47,13 @@ def get_hospitals():
         'id': h.id,
         'name': h.name,
         'address': h.address,
+        'phone': h.phone,
         'city': h.city,
-        'phone': h.phone
+        'state': h.state,
+        'location': h.location,
+        'service': h.service,
+        'notes': h.notes,
+        'doctor': h.doctor
     } for h in hospitals]), 200
 
 
@@ -61,8 +66,12 @@ def create_hospital():
     phone = data.get('phone')
     city = data.get('city')
     state = data.get('state')
+    location = data.get('location')
+    service = data.get('service')
+    notes = data.get('notes')
+    doctor = data.get('doctor')
 
-    if not all([name, address, phone, city, state]):
+    if not all([name, address, phone, city, state, location, service, doctor]):
         return jsonify({"message": "All fields required"}), 400
 
     if Hospital.query.filter_by(name=name).first():
@@ -73,7 +82,11 @@ def create_hospital():
         address=address,
         phone=phone,
         city=city,
-        state=state
+        state=state,
+        location=location,
+        service=service,
+        notes=notes,
+        doctor=doctor
     )
     db.session.add(new_hospital)
     db.session.commit()
@@ -161,19 +174,6 @@ def validate_kenyan_phone(phone):
     # Accept +254XXXXXXXXX or 07XXXXXXXX format
     pattern = r'^(\+254|0)(7|1|2)[0-9]{8}$'
     return re.match(pattern, phone) is not None
-    return jsonify({"message": "Email and password required"}), 400
-
-    doctor = Doctor.query.filter_by(email=email).first()
-    if not doctor or not check_password_hash(doctor.password, password):
-        return jsonify({"message": "Invalid email or password"}), 401
-
-    return jsonify({
-        "message": f"Welcome Dr. {doctor.first_name}!",
-        "doctor_id": doctor.id,
-        "name": f"{doctor.first_name} {doctor.last_name}",
-        "specialization": doctor.specialization,
-        "hospital_id": doctor.hospital_id
-    }), 200
 
 
 # ==============================
@@ -356,24 +356,29 @@ def get_patient_details(doctor_id, patient_id):
     }), 200
 
 
-@doctor_routes.route('/patients/<int:patient_id>/search', methods=['GET'])
+@doctor_routes.route('/patients/search', methods=['GET'])
 @verify_doctor
-def search_patient(doctor_id, patient_id):
-    """Quick search for patient (by name or ID)"""
-    # Verify doctor has access
-    doctor_patient = DoctorPatient.query.filter_by(
-        doctor_id=doctor_id,
-        patient_id=patient_id
-    ).first()
+def search_patients(doctor_id):
+    """Search patients assigned to this doctor"""
+    query = request.args.get('q', '').strip()
+    if len(query) < 1:
+        return jsonify({"results": []}), 200
 
-    if not doctor_patient:
-        return jsonify({"message": "Access denied"}), 403
+    doctor_patient_ids = [dp.patient_id for dp in DoctorPatient.query.filter_by(doctor_id=doctor_id).all()]
+    if not doctor_patient_ids:
+        return jsonify({"results": []}), 200
 
-    patient = User.query.get(patient_id)
+    results = User.query.filter(
+        User.id.in_(doctor_patient_ids),
+        (User.name.ilike(f"%{query}%")) | (User.email.ilike(f"%{query}%"))
+    ).limit(10).all()
+
     return jsonify({
-        "patient_id": patient.id,
-        "name": patient.name,
-        "email": patient.email
+        "results": [{
+            "patient_id": u.id,
+            "name": u.name,
+            "email": u.email
+        } for u in results]
     }), 200
 
 
@@ -390,17 +395,20 @@ def get_my_appointments(doctor_id):
         status_filter = request.args.get('status')
         limit = request.args.get('limit', 20, type=int)
 
+        # Get doctor appointments (all appointments are now DoctorAppointments)
         query = DoctorAppointment.query.filter_by(doctor_id=doctor_id)
 
         if status_filter:
             query = query.filter_by(status=status_filter)
 
-        appointments = query.order_by(
+        doctor_appointments = query.order_by(
             DoctorAppointment.appointment_date.asc()
         ).limit(limit).all()
 
         appointments_data = []
-        for a in appointments:
+
+        # Add doctor appointments
+        for a in doctor_appointments:
             patient = User.query.get(a.patient_id)
             latest_appointment = Appointment.query.filter_by(
                 user_id=a.patient_id).order_by(Appointment.id.desc()).first()
@@ -796,36 +804,6 @@ def get_consultation_notes(doctor_id, patient_id):
 # PATIENT SEARCH & FILTER
 # ==============================
 
-@doctor_routes.route('/patients/search', methods=['GET'])
-@verify_doctor
-def search_patients(doctor_id):
-    """Search for patients by name or email"""
-    query = request.args.get('q', '').strip()
-
-    if len(query) < 2:
-        return jsonify({"message": "Search query too short"}), 400
-
-    # Get doctor's patients
-    doctor_patients = db.session.query(
-        DoctorPatient).filter_by(doctor_id=doctor_id).all()
-    doctor_patient_ids = [dp.patient_id for dp in doctor_patients]
-
-    # Search within those patients
-    results = User.query.filter(
-        User.id.in_(doctor_patient_ids),
-        (User.name.ilike(f"%{query}%")) | (User.email.ilike(f"%{query}%"))
-    ).limit(10).all()
-
-    return jsonify({
-        "results": [{
-            "patient_id": u.id,
-            "name": u.name,
-            "email": u.email
-        } for u in results]
-    }), 200
-
-
-# ==============================
 # DOCTOR LOGIN
 # ==============================
 

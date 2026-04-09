@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html" class="active">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>System Settings</h1>
+            <p>Manage system controls, monitoring, and settings.</p>
+        </header>
+
+        <!-- Settings Sections -->
+        <section class="settings-section">
+            <h2>System Configuration</h2>
+            <p>Manage system-wide settings.</p>
+            <label><input type="checkbox" id="enableAppointments"> Enable Appointments</label><br>
+            <label><input type="checkbox" id="enablePrescriptions" checked> Enable Prescriptions</label><br>
+            <label><input type="checkbox" id="enableUserRegistration" checked> Enable User Registration</label><br>
+            <button class="btn" onclick="saveSettings()">Save Settings</button>
+        </section>
+
+        <section class="settings-section">
+            <h2>Access Levels (Roles)</h2>
+            <p>Control permissions for each role.</p>
+            <h3>Admin</h3>
+            <label><input type="checkbox" id="adminManageUsers" checked> Manage Users</label><br>
+            <label><input type="checkbox" id="adminManageDoctors" checked> Manage Doctors</label><br>
+            <label><input type="checkbox" id="adminViewReports" checked> View Reports</label><br>
+
+            <h3>Doctor</h3>
+            <label><input type="checkbox" id="doctorViewPatients" checked> View Patients</label><br>
+            <label><input type="checkbox" id="doctorPrescribe" checked> Prescribe Medications</label><br>
+
+            <h3>Patient</h3>
+            <label><input type="checkbox" id="patientBookAppointments" checked> Book Appointments</label><br>
+            <label><input type="checkbox" id="patientViewProfile" checked> View Profile</label><br>
+            <button class="btn" onclick="saveRoles()">Save Role Settings</button>
+        </section>
+
+        <section class="settings-section">
+            <h2>Database Maintenance</h2>
+            <button id="cleanupBtn" class="btn">Run Database Cleanup</button>
+            <p>Cleans up old cancelled appointments.</p>
+        </section>
+
+        <!-- Add more settings as needed -->
+
+    </main>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:5000";
+
+        document.getElementById('cleanupBtn').addEventListener('click', function() {
+            fetch('/api/cleanup', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+            })
+            .catch(error => console.error('Error:', error));
+        });
+
+        function saveSettings() {
+            const settings = {
+                enableAppointments: document.getElementById('enableAppointments').checked,
+                enablePrescriptions: document.getElementById('enablePrescriptions').checked,
+                enableUserRegistration: document.getElementById('enableUserRegistration').checked
+            };
+            fetch('/api/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(settings)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message || 'Settings saved successfully!');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error saving settings');
+            });
+        }
+
+        function saveRoles() {
+            const roles = {
+                admin: {
+                    manageUsers: document.getElementById('adminManageUsers').checked,
+                    manageDoctors: document.getElementById('adminManageDoctors').checked,
+                    viewReports: document.getElementById('adminViewReports').checked
+                },
+                doctor: {
+                    viewPatients: document.getElementById('doctorViewPatients').checked,
+                    prescribe: document.getElementById('doctorPrescribe').checked
+                },
+                patient: {
+                    bookAppointments: document.getElementById('patientBookAppointments').checked,
+                    viewProfile: document.getElementById('patientViewProfile').checked
+                }
+            };
+            fetch('/api/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({roles: roles})
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message || 'Role settings saved successfully!');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error saving role settings');
+            });
+        }
+
+        // Load settings on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('/api/settings')
+            .then(response => response.json())
+            .then(settings => {
+                document.getElementById('enableAppointments').checked = settings.enableAppointments || false;
+                document.getElementById('enablePrescriptions').checked = settings.enablePrescriptions !== false; // default true
+                document.getElementById('enableUserRegistration').checked = settings.enableUserRegistration !== false; // default true
+
+                const roles = settings.roles || {};
+                if (roles.admin) {
+                    document.getElementById('adminManageUsers').checked = roles.admin.manageUsers !== false;
+                    document.getElementById('adminManageDoctors').checked = roles.admin.manageDoctors !== false;
+                    document.getElementById('adminViewReports').checked = roles.admin.viewReports !== false;
+                }
+                if (roles.doctor) {
+                    document.getElementById('doctorViewPatients').checked = roles.doctor.viewPatients !== false;
+                    document.getElementById('doctorPrescribe').checked = roles.doctor.prescribe !== false;
+                }
+                if (roles.patient) {
+                    document.getElementById('patientBookAppointments').checked = roles.patient.bookAppointments !== false;
+                    document.getElementById('patientViewProfile').checked = roles.patient.viewProfile !== false;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading settings:', error);
+                // Fallback to defaults
+                document.getElementById('enablePrescriptions').checked = true;
+                document.getElementById('enableUserRegistration').checked = true;
+                document.getElementById('adminManageUsers').checked = true;
+                document.getElementById('adminManageDoctors').checked = true;
+                document.getElementById('adminViewReports').checked = true;
+                document.getElementById('doctorViewPatients').checked = true;
+                document.getElementById('doctorPrescribe').checked = true;
+                document.getElementById('patientBookAppointments').checked = true;
+                document.getElementById('patientViewProfile').checked = true;
+            });
+        });
+    </script>
+
+</body>
+</html>

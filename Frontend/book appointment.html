@@ -65,6 +65,7 @@
     <div class="booking-container">
         <form id="appointmentForm" class="booking-form">
             <h2>Book an Appointment</h2>
+            <input type="hidden" id="user_id" value="">
             <input type="text" id="full_name" placeholder="Enter Full Name" required> <br>
             <input type="tel" id="phone" placeholder="Enter Phone Number" required><br>
             <input type="email" id="email" placeholder="Enter Email" required>
@@ -79,6 +80,7 @@
         </form>
     </div>
     <script src="appointment.js"></script>
+    
     <script>
         // Get URL parameters
         const urlParams = new URLSearchParams(window.location.search);
@@ -102,6 +104,11 @@
         if (!doctor_id && rescheduleDoctorId) document.getElementById('doctor_id').value = rescheduleDoctorId;
         if (rescheduleDate) document.getElementById('preferred_date').value = rescheduleDate;
         if (rescheduleTime) document.getElementById('preferred_time').value = rescheduleTime;
+
+        const storedUserId = localStorage.getItem('user_id');
+        if (storedUserId) {
+            document.getElementById('user_id').value = storedUserId;
+        }
 
         // Remove the temporary reschedule prefill after use
         localStorage.removeItem('reschedule_hospital');

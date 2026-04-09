@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html" class="active">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>User Management</h1>
+            <p>View, approve, edit, and manage all users in the system.</p>
+        </header>
+
+        <!-- Doctors List -->
+        <section class="doctors-list">
+            <h2>Registered Doctors</h2>
+            <div id="doctorsContainer">
+                <!-- Doctors will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Patients List -->
+        <section class="patients-list">
+            <h2>Registered Patients</h2>
+            
+            <table id="patientsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Patients will be loaded here -->
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        
+        // Load doctors and patients on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDoctors();
+            loadPatients();
+        });
+
+        function loadDoctors() {
+            fetch(`${API_BASE}/api/doctors`)
+            .then(response => response.json())
+            .then(doctors => {
+                const container = document.getElementById('doctorsContainer');
+                container.innerHTML = '';
+                doctors.forEach(doctor => {
+                    const card = `
+                        <div class="doctor-card">
+                            <h3>${doctor.first_name} ${doctor.last_name}</h3>
+                            <p><strong>Email:</strong> ${doctor.email}</p>
+                            <p><strong>Specialization:</strong> ${doctor.specialization}</p>
+                            <p><strong>Hospital:</strong> ${doctor.hospital_name}</p>
+                            <p><strong>License:</strong> ${doctor.license_number}</p>
+                            <button onclick="deleteDoctor(${doctor.id})">Delete</button>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function loadPatients() {
+            fetch(`${API_BASE}/api/users?role=patient`)
+            .then(response => response.json())
+            .then(users => {
+                const tbody = document.querySelector('#patientsTable tbody');
+                tbody.innerHTML = '';
+                users.forEach(user => {
+                    let actionButtonText = '';
+                    if (user.status === 'pending') {
+                        actionButtonText = 'Approve';
+                    } else if (user.status === 'approved') {
+                        actionButtonText = 'Reject';
+                    } else if (user.status === 'rejected') {
+                        actionButtonText = 'Reactivate';
+                    } else {
+                        actionButtonText = 'Toggle Status';
+                    }
+                    
+                    const row = `
+                        <tr>
+                            <td>${user.id}</td>
+                            <td>${user.name}</td>
+                            <td>${user.email}</td>
+                            <td><span class="status-${user.status}" style="
+                                padding: 4px 8px; 
+                                border-radius: 4px; 
+                                font-size: 12px; 
+                                font-weight: bold; 
+                                text-transform: uppercase;
+                                ${user.status === 'pending' ? 'background: #fff3cd; color: #856404;' : ''}
+                                ${user.status === 'approved' ? 'background: #d4edda; color: #155724;' : ''}
+                                ${user.status === 'rejected' ? 'background: #f8d7da; color: #721c24;' : ''}
+                                ${user.status === 'active' ? 'background: #d1ecf1; color: #0c5460;' : ''}
+                                ${user.status === 'inactive' ? 'background: #f8f9fa; color: #6c757d;' : ''}
+                            ">${user.status}</span></td>
+                            <td>
+                                <button onclick="toggleStatus(${user.id})">${actionButtonText}</button>
+                                <button onclick="resetPassword(${user.id})">Reset Password</button>
+                                <button onclick="deleteUser(${user.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function toggleStatus(id) {
+            fetch(`${API_BASE}/api/users/${id}/toggle-status`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Status updated!');
+                    loadPatients();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function resetPassword(id) {
+            const newPassword = prompt('Enter new password:');
+            if (newPassword) {
+                fetch(`${API_BASE}/api/users/${id}/reset-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ password: newPassword })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert('Password reset successfully!');
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                fetch(`${API_BASE}/api/users/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(async response => {
+                    const text = await response.text();
+                    const data = text ? JSON.parse(text) : {};
+                    if (!response.ok) {
+                        throw new Error(data.error || data.message || response.statusText);
+                    }
+                    return data;
+                })
+                .then(data => {
+                    if (data.message) {
+                        alert('User deleted successfully!');
+                        loadPatients();
+                    } else {
+                        alert('Error: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting user:', error);
+                    alert('Delete failed: ' + error.message);
+                });
+            }
+        }
+
+        function deleteDoctor(id) {
+            if (confirm('Are you sure you want to delete this doctor?')) {
+                fetch(`${API_BASE}/api/doctors/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert('Doctor deleted successfully!');
+                        loadDoctors();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        }
+    </script>
+
+</body>
+</html>

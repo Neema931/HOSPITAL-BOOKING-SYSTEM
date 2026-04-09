@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logging out...</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+            background-color: #f4f4f4;
+        }
+        .logout-message {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="logout-message">
+        <h2>Logging out...</h2>
+        <p>You are being logged out. Please wait...</p>
+    </div>
+
+    <script>
+        // Call the logout endpoint
+        fetch('/logout', {
+            method: 'GET',
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            if (response.redirected) {
+                window.location.href = response.url;
+            } else {
+                // Fallback: redirect to admin login
+                window.location.href = 'admin_login.html';
+            }
+        })
+        .catch(error => {
+            console.error('Logout error:', error);
+            // Fallback: redirect to admin login
+            window.location.href = 'admin_login.html';
+        });
+    </script>
+</body>
+</html>

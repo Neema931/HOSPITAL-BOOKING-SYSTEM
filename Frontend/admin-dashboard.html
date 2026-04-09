@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Welcome, Admin!</h1>
+            <p>Here you can manage patients, doctors, appointments, and view reports.</p>
+        </header>
+
+        <!-- Dashboard Cards -->
+        <section class="dashboard-overview">
+
+            <div class="card active-card">
+                <h3>Total Patients</h3>
+                <p id="total-patients">0000</p>
+            </div>
+
+            <div class="card active-card">
+                <h3>Total Doctors</h3>
+                <p id="total-doctors">0000</p>
+            </div>
+
+            <div class="card active-card">
+                <h3>Upcoming Appointments</h3>
+                <p id="upcoming-appointments">0000</p>
+            </div>
+
+            <div class="card active-card">
+                <h3>Pending Appointments</h3>
+                <p id="pending-appointments">0000</p>
+            </div>
+
+        </section>
+
+        
+
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        const API_BASE = "http://localhost:5000";
+        console.log("Dashboard loaded");
+
+        function formatCount(value) {
+            const count = Number(value) || 0;
+            return count.toString().padStart(4, '0');
+        }
+
+        function animateValue(id, start, end, duration) {
+            let range = end - start;
+            const obj = document.getElementById(id);
+            if (range === 0) {
+                obj.innerText = formatCount(end);
+                return;
+            }
+
+            let current = start;
+            let increment = end > start ? 1 : -1;
+            let stepTime = Math.max(Math.abs(Math.floor(duration / range)), 20);
+
+            let timer = setInterval(function () {
+                current += increment;
+                obj.innerText = formatCount(current);
+
+                if (current === end) {
+                    clearInterval(timer);
+                }
+            }, stepTime);
+        }
+
+        async function updateDashboardStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/stats`);
+                if (!response.ok) throw new Error('Unable to fetch stats');
+
+                const stats = await response.json();
+                const patients = stats.total_patients || 0;
+                const doctors = stats.total_doctors || 0;
+                const upcoming = stats.upcoming_appointments || 0;
+                const pending = stats.pending_appointments || 0;
+
+                animateValue('total-patients', parseInt(document.getElementById('total-patients').innerText) || 0, patients, 800);
+                animateValue('total-doctors', parseInt(document.getElementById('total-doctors').innerText) || 0, doctors, 800);
+                animateValue('upcoming-appointments', parseInt(document.getElementById('upcoming-appointments').innerText) || 0, upcoming, 800);
+                animateValue('pending-appointments', parseInt(document.getElementById('pending-appointments').innerText) || 0, pending, 800);
+
+                document.getElementById('total-patients').innerText = formatCount(patients);
+                document.getElementById('total-doctors').innerText = formatCount(doctors);
+                document.getElementById('upcoming-appointments').innerText = formatCount(upcoming);
+                document.getElementById('pending-appointments').innerText = formatCount(pending);
+            } catch (error) {
+                console.error('Failed to update dashboard stats:', error);
+            }
+        }
+
+        // Load stats on page load
+        document.addEventListener('DOMContentLoaded', updateDashboardStats);
+    </script>
+
+</body>
+</html>

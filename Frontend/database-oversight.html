@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Oversight - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html" class="active">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Database Oversight</h1>
+            <p>View and manage stored data in the database.</p>
+        </header>
+
+        <!-- Data Sections -->
+        <section class="data-section">
+            <h2>Users</h2>
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <section class="data-section">
+            <h2>Appointments</h2>
+            <table id="appointmentsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <!-- Add more sections as needed -->
+
+    </main>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:5000";
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUsers();
+            loadAppointments();
+        });
+
+        function loadUsers() {
+            fetch(`${API_BASE}/users`)
+            .then(response => response.json())
+            .then(users => {
+                const tbody = document.querySelector('#usersTable tbody');
+                tbody.innerHTML = '';
+                if (!users || users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No registered users yet.</td></tr>';
+                    return;
+                }
+                users.forEach(user => {
+                    const row = `<tr><td>${user.id}</td><td>${user.name}</td><td>${user.email}</td><td>${user.role}</td><td>${user.status || 'active'}</td></tr>`;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => {
+                console.error('Error loading users:', error);
+                document.querySelector('#usersTable tbody').innerHTML = '<tr><td colspan="5">Unable to load users.</td></tr>';
+            });
+        }
+
+        function loadAppointments() {
+            fetch(`${API_BASE}/api/appointments`)
+            .then(response => response.json())
+            .then(appointments => {
+                const tbody = document.querySelector('#appointmentsTable tbody');
+                tbody.innerHTML = '';
+                if (!appointments || appointments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No appointments found.</td></tr>';
+                    return;
+                }
+                appointments.forEach(app => {
+                    const row = `<tr><td>${app.id}</td><td>${app.full_name}</td><td>${app.doctor}</td><td>${app.preferred_date}</td><td>${app.status || 'pending'}</td></tr>`;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => {
+                console.error('Error loading appointments:', error);
+                document.querySelector('#appointmentsTable tbody').innerHTML = '<tr><td colspan="5">Unable to load appointments.</td></tr>';
+            });
+        }
+    </script>
+
+</body>
+</html>

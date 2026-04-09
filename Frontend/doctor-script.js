@@ -1,4 +1,4 @@
-// doctor-script.js 
+﻿// doctor-script.js 
 
 const API_BASE = "http://localhost:5000";
 let doctorId = null; // Don't set from localStorage initially
@@ -493,7 +493,9 @@ function closePatientDetails() {
 
 async function searchPatients() {
     const query = document.getElementById("patientSearch").value;
-    if (query.length < 2) return;
+    if (query.length < 2) {
+        return loadPatients();
+    }
 
     try {
         const response = await fetch(
@@ -1108,3 +1110,18 @@ window.onclick = function (event) {
         prescriptionModal.classList.add("hidden");
     }
 };
+
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const icon = input.nextElementSibling;
+
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}

@@ -48,7 +48,7 @@ def signup():
 
     # Hash password and create user
     hashed_password = generate_password_hash(password)
-    new_user = User(name=name, email=email, password=hashed_password)
+    new_user = User(name=name, email=email, password=hashed_password, role="patient")
     db.session.add(new_user)
     db.session.commit()
 
@@ -89,10 +89,17 @@ def get_all_users():
             'id': u.id,
             'name': u.name,
             'email': u.email,
+            'role': u.role,
+            'status': getattr(u, 'status', 'active'),
             'phone': phone
         })
 
     return jsonify(result), 200
+
+
+@routes.route('/api/users', methods=['GET'])
+def get_all_users_api():
+    return get_all_users()
 
 
 # ------------------------------
@@ -108,7 +115,7 @@ def create_appointment():
     ensure_appointment_notes_column()
     data = request.get_json()
 
-    print("Incoming:", data)  # 👈 DEBUG
+    print("Incoming:", data)  
 
     try:
         user_id = data.get("user_id")
@@ -117,7 +124,7 @@ def create_appointment():
         email = data.get("email")
         hospital = data.get("hospital")
         doctor = data.get("doctor")
-        doctor_id = data.get("doctor_id")  # NEW: Get doctor_id directly
+        doctor_id = data.get("doctor_id")  
         preferred_date = data.get("preferred_date")
         preferred_time = data.get("preferred_time")
 
@@ -166,7 +173,7 @@ def create_appointment():
         )
 
         db.session.add(new_appointment)
-        db.session.flush()  # Get the ID without committing
+        db.session.flush()  
 
         # NEW: Use doctor_id directly instead of fuzzy name matching
         doctor_obj = Doctor.query.get(int(doctor_id))
@@ -282,7 +289,7 @@ def cancel_appointment():
 
 @routes.route('/appointments/upcoming/<int:user_id>', methods=['GET'])
 def get_upcoming(user_id):
-    today = date.today().isoformat()  # Get today's date in 'YYYY-MM-DD' format
+    today = date.today().isoformat()  
 
     appointments = Appointment.query.filter(
         Appointment.user_id == user_id,
@@ -310,6 +317,82 @@ def get_upcoming(user_id):
         })
 
     return jsonify(result)
+
+
+@routes.route('/appointments/upcoming', methods=['GET'])
+def get_all_upcoming():
+    today = date.today().isoformat()
+
+    appointments = Appointment.query.filter(
+        Appointment.preferred_date >= today,
+        Appointment.status != 'cancelled'
+    ).order_by(Appointment.preferred_date).all()
+
+    result = []
+    for a in appointments:
+        result.append({
+            "id": a.id,
+            "user_id": a.user_id,
+            "full_name": a.full_name,
+            "phone": a.phone,
+            "email": a.email,
+            "hospital": a.hospital,
+            "doctor": a.doctor,
+            "doctor_id": a.doctor_id,
+            "preferred_date": a.preferred_date,
+            "preferred_time": a.preferred_time,
+            "status": a.status or 'pending',
+            "notes": a.notes or ''
+        })
+
+    return jsonify(result)
+
+
+@routes.route('/appointments/<int:appointment_id>', methods=['PUT'])
+def update_appointment(appointment_id):
+    data = request.get_json()
+    appointment = Appointment.query.get_or_404(appointment_id)
+
+    if 'full_name' in data:
+        appointment.full_name = data.get('full_name', appointment.full_name)
+    if 'phone' in data:
+        appointment.phone = data.get('phone', appointment.phone)
+    if 'email' in data:
+        appointment.email = data.get('email', appointment.email)
+    if 'hospital' in data:
+        appointment.hospital = data.get('hospital', appointment.hospital)
+    if 'doctor' in data:
+        appointment.doctor = data.get('doctor', appointment.doctor)
+    if 'doctor_id' in data:
+        appointment.doctor_id = int(data.get('doctor_id', appointment.doctor_id))
+    if 'preferred_date' in data:
+        appointment.preferred_date = data.get('preferred_date', appointment.preferred_date)
+    if 'preferred_time' in data:
+        appointment.preferred_time = data.get('preferred_time', appointment.preferred_time)
+    if 'status' in data:
+        appointment.status = data.get('status', appointment.status)
+    if 'notes' in data:
+        appointment.notes = data.get('notes', appointment.notes)
+
+    try:
+        from datetime import datetime as dt
+        if appointment.doctor_id and appointment.user_id and appointment.preferred_date and appointment.preferred_time:
+            apt_datetime = dt.strptime(f"{appointment.preferred_date} {appointment.preferred_time}", "%Y-%m-%d %H:%M")
+            doctor_appointment = DoctorAppointment.query.filter_by(
+                doctor_id=appointment.doctor_id,
+                patient_id=appointment.user_id,
+                appointment_date=apt_datetime
+            ).first()
+            if doctor_appointment and appointment.status:
+                doctor_appointment.status = appointment.status
+                db.session.add(doctor_appointment)
+    except Exception:
+        pass
+
+    db.session.add(appointment)
+    db.session.commit()
+    return jsonify({"message": "Appointment updated successfully"}), 200
+
 # ------------------------------
 # Past Appointments
 # ------------------------------
@@ -317,7 +400,7 @@ def get_upcoming(user_id):
 
 @routes.route('/appointments/past/<int:user_id>', methods=['GET'])
 def get_past(user_id):
-    today = date.today().isoformat()  # Get today's date in 'YYYY-MM-DD' format
+    today = date.today().isoformat()  
 
     appointments = Appointment.query.filter(
         Appointment.user_id == user_id,

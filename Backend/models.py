@@ -6,10 +6,13 @@ from db import db
 
 
 class User(db.Model):
+    __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
+    role = db.Column(db.String(50), nullable=False)
+    status = db.Column(db.String(20), default='pending')
 
     appointments = db.relationship("Appointment", backref="user", lazy=True)
 
@@ -18,27 +21,35 @@ class User(db.Model):
 # Appointment Model
 # ------------------------------
 # Appointment Model
-# ==============================
+# =============================
+from sqlalchemy import Column, Integer, String, Date, Time
+from sqlalchemy.orm import relationship
+ # or wherever your db is
+
 class Appointment(db.Model):
+    __tablename__ = "appointment"
+
     id = db.Column(db.Integer, primary_key=True)
 
-    full_name = db.Column(db.String(100), nullable=False)
-    phone = db.Column(db.String(20), nullable=False)
+    # 🔑 Link to user (VERY IMPORTANT)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+
+    # Patient details
+    full_name = db.Column(db.String(150), nullable=False)
+    phone = db.Column(db.String(50), nullable=False)
     email = db.Column(db.String(120), nullable=False)
 
-    hospital = db.Column(db.String(100), nullable=False)
-    doctor = db.Column(db.String(100), nullable=False)
+    # Appointment details
+    hospital = db.Column(db.String(150), nullable=False)
+    doctor = db.Column(db.String(150), nullable=False)
+    doctor_id = db.Column(db.Integer, nullable=True)
 
-    preferred_date = db.Column(db.String(50), nullable=False)
-    preferred_time = db.Column(db.String(50), nullable=False)
-    # pending, approved, declined, cancelled
-    status = db.Column(db.String(50), default='pending')
-    notes = db.Column(db.String(300), nullable=True)
+    preferred_date = db.Column(db.String(20), nullable=False)
+    preferred_time = db.Column(db.String(10), nullable=False)
 
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    doctor_id = db.Column(db.Integer, db.ForeignKey(
-        "doctor.id"), nullable=True)  # Link to doctor
-
+    # Status tracking
+    status = db.Column(db.String(50), default="pending")
+    notes = db.Column(db.Text, nullable=True)
 
 # ------------------------------
 # Medication Model
@@ -91,11 +102,15 @@ class MedicalProfile(db.Model):
 # ------------------------------
 class Hospital(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(150), nullable=False, unique=True)
+    name = db.Column(db.String(150), nullable=False)
     address = db.Column(db.String(300), nullable=False)
     phone = db.Column(db.String(20), nullable=False)
-    city = db.Column(db.String(100), nullable=False)
-    state = db.Column(db.String(100), nullable=False)
+    city = db.Column(db.String(100), default='Nakuru')
+    state = db.Column(db.String(100), nullable=False, default='Nakuru')
+    location = db.Column(db.String(300), nullable=False)
+    service = db.Column(db.String(200), nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+    doctor = db.Column(db.String(150), nullable=False)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
 
     doctors = db.relationship("Doctor", backref="hospital", lazy=True)
@@ -122,11 +137,11 @@ class Doctor(db.Model):
     doctor_patients = db.relationship(
         "DoctorPatient", backref="doctor", lazy=True, cascade="all, delete-orphan")
     prescriptions = db.relationship(
-        "Prescription", backref="doctor", lazy=True)
+        "Prescription", backref="doctor", lazy=True, cascade="all, delete-orphan")
     consultation_notes = db.relationship(
-        "ConsultationNote", backref="doctor", lazy=True)
+        "ConsultationNote", backref="doctor", lazy=True, cascade="all, delete-orphan")
     doctor_appointments = db.relationship(
-        "DoctorAppointment", backref="doctor", lazy=True)
+        "DoctorAppointment", backref="doctor", lazy=True, cascade="all, delete-orphan")
 
 
 # ------------------------------
@@ -213,3 +228,35 @@ class ConsultationNote(db.Model):
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
 
     patient = db.relationship("User", backref="consultation_notes")
+
+# ---------------------------
+# Report Model
+# ---------------------------
+class Report(db.Model):
+    __tablename__ = 'report'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100))
+    status = db.Column(db.String(20))
+
+# ---------------------------
+# SystemAlert Model
+# ---------------------------
+class SystemAlert(db.Model):
+    __tablename__ = 'system_alert'
+    id = db.Column(db.Integer, primary_key=True)
+    message = db.Column(db.String(200))
+    level = db.Column(db.String(20))
+
+
+# ---------------------------
+# SystemSettings Model
+# ---------------------------
+class SystemSettings(db.Model):
+    __tablename__ = 'system_settings'
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False)
+    value = db.Column(db.Text, nullable=False)  # Store JSON as text
+    updated_at = db.Column(db.DateTime, default=db.func.current_timestamp(), onupdate=db.func.current_timestamp())
+
+
+print("MODEL COLUMNS:", Appointment.__table__.columns.keys())

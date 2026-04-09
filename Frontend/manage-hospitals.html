@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Hospitals - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html" class="active">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Manage Hospitals</h1>
+            <p>Add, view, and manage hospitals in the system.</p>
+        </header>
+
+        <!-- Add Hospital Form -->
+        <section class="add-hospital">
+            <h2>Add New Hospital</h2>
+            <form id="addHospitalForm">
+                <div class="form-group">
+                    <label for="name">Hospital Name:</label>
+                    <input type="text" id="name" required placeholder="Enter hospital name">
+                </div>
+                <div class="form-group">
+                    <label for="city">City:</label>
+                    <select id="city" required>
+                        <option value="Nakuru">Nakuru</option>
+                        <option value="Nairobi">Nairobi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location:</label>
+                    <input type="text" id="location" required>
+                </div>
+                <div class="form-group">
+                    <label for="service">Service:</label>
+                    <input type="text" id="service" required>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notes:</label>
+                    <textarea id="notes"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="doctor">Doctor:</label>
+                    <input type="text" id="doctor" required>
+                </div>
+                <button type="submit" class="btn">Add Hospital</button>
+            </form>
+        </section>
+
+        <!-- Hospitals List -->
+        <section class="hospitals-list">
+            <h2>Existing Hospitals</h2>
+            <table id="hospitalsTable">
+                <thead>
+                    <tr>
+                        <th>City</th>
+                        <th>Location</th>
+                        <th>Service</th>
+                        <th>Notes</th>
+                        <th>Doctor</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Hospitals will be loaded here -->
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        let editingHospitalId = null;
+        
+        // Load hospitals on page load
+        document.addEventListener('DOMContentLoaded', loadHospitals);
+
+        // Add hospital form submit
+        document.getElementById('addHospitalForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (editingHospitalId) {
+                updateHospital();
+            } else {
+                addHospital();
+            }
+        });
+
+        function addHospital() {
+            const name = document.getElementById('name').value;
+            const city = document.getElementById('city').value;
+            const location = document.getElementById('location').value;
+            const service = document.getElementById('service').value;
+            const notes = document.getElementById('notes').value;
+            const doctor = document.getElementById('doctor').value;
+
+            fetch(`${API_BASE}/api/hospitals`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name, city, location, service, notes, doctor })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Hospital added successfully!');
+                    loadHospitals();
+                    resetForm();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error adding hospital: ' + error.message);
+            });
+        }
+
+        function updateHospital() {
+            const name = document.getElementById('name').value;
+            const city = document.getElementById('city').value;
+            const location = document.getElementById('location').value;
+            const service = document.getElementById('service').value;
+            const notes = document.getElementById('notes').value;
+            const doctor = document.getElementById('doctor').value;
+
+            fetch(`${API_BASE}/api/hospitals/${editingHospitalId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name, city, location, service, notes, doctor })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Hospital updated successfully!');
+                    loadHospitals();
+                    resetForm();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating hospital: ' + error.message);
+            });
+        }
+
+        function loadHospitals() {
+            fetch(`${API_BASE}/api/hospitals`)
+            .then(response => response.json())
+            .then(hospitals => {
+                const tbody = document.querySelector('#hospitalsTable tbody');
+                tbody.innerHTML = '';
+                hospitals.forEach(hospital => {
+                    const row = `
+                        <tr>
+                            <td>${hospital.city}</td>
+                            <td>${hospital.location}</td>
+                            <td>${hospital.service}</td>
+                            <td>${hospital.notes || ''}</td>
+                            <td>${hospital.doctor}</td>
+                            <td>
+                                <button onclick="editHospital(${hospital.id})">Edit</button>
+                                <button onclick="deleteHospital(${hospital.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading hospitals: ' + error.message);
+            });
+        }
+
+        function editHospital(id) {
+            fetch(`${API_BASE}/api/hospitals/${id}`)
+            .then(response => response.json())
+            .then(hospital => {
+                document.getElementById('name').value = hospital.name;
+                document.getElementById('city').value = hospital.city;
+                document.getElementById('location').value = hospital.location;
+                document.getElementById('service').value = hospital.service;
+                document.getElementById('notes').value = hospital.notes || '';
+                document.getElementById('doctor').value = hospital.doctor;
+                editingHospitalId = id;
+                document.querySelector('button[type="submit"]').textContent = 'Update Hospital';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading hospital data: ' + error.message);
+            });
+        }
+
+        function resetForm() {
+            editingHospitalId = null;
+            document.getElementById('addHospitalForm').reset();
+            document.getElementById('city').value = 'Nakuru';
+            document.querySelector('button[type="submit"]').textContent = 'Add Hospital';
+        }
+
+        function deleteHospital(id) {
+            if (confirm('Are you sure you want to delete this hospital?')) {
+                fetch(`${API_BASE}/api/hospitals/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert('Hospital deleted successfully!');
+                        loadHospitals();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting hospital: ' + error.message);
+                });
+            }
+        }
+    </script>
+
+</body>
+</html>

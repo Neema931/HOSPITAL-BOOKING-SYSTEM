@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Prescriptions - Sickle Care Connect</title>
+    <link rel="stylesheet" href="admin_style.css">
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Admin Dashboard</h2>
+        <nav>
+            <ul>
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="manage-users.html">User Management</a></li>
+                <li><a href="manage-patients.html">Manage Patients</a></li>
+                <li><a href="manage-doctors.html">Manage Doctors</a></li>
+                <li><a href="manage-hospitals.html">Manage Hospitals</a></li>
+                <li><a href="manage-prescriptions.html" class="active">Prescriptions</a></li>
+                <li><a href="appointments.html">Appointments</a></li>
+                <li><a href="database-oversight.html">Database Oversight</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="logout.html">Logout</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header>
+            <h1>Manage Prescriptions</h1>
+            <p>Prescribe and manage prescriptions for patients.</p>
+        </header>
+
+        <!-- Add Prescription Form -->
+        <section class="add-prescription">
+            <h2>Prescribe New Prescription</h2>
+            <form id="addPrescriptionForm">
+                <div class="form-group">
+                    <label for="patient_id">Patient ID:</label>
+                    <input type="number" id="patient_id" required>
+                </div>
+                <div class="form-group">
+                    <label for="doctor_id">Doctor ID:</label>
+                    <input type="number" id="doctor_id" required>
+                </div>
+                <div class="form-group">
+                    <label for="medication_name">Medication Name:</label>
+                    <input type="text" id="medication_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="dosage">Dosage:</label>
+                    <input type="text" id="dosage" required>
+                </div>
+                <div class="form-group">
+                    <label for="frequency">Frequency:</label>
+                    <input type="text" id="frequency" required>
+                </div>
+                <div class="form-group">
+                    <label for="duration">Duration:</label>
+                    <input type="text" id="duration" required>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notes:</label>
+                    <textarea id="notes"></textarea>
+                </div>
+                <button type="submit" class="btn">Prescribe</button>
+            </form>
+        </section>
+
+        <!-- Prescriptions List -->
+        <section class="prescriptions-list">
+            <h2>Existing Prescriptions</h2>
+            <table id="prescriptionsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Medication</th>
+                        <th>Dosage</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Prescriptions will be loaded here -->
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        let editingPrescriptionId = null;
+        
+        // Load prescriptions on page load
+        document.addEventListener('DOMContentLoaded', loadPrescriptions);
+
+        // Add prescription form submit
+        document.getElementById('addPrescriptionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (editingPrescriptionId) {
+                updatePrescription();
+            } else {
+                addPrescription();
+            }
+        });
+
+        function addPrescription() {
+            const patient_id = document.getElementById('patient_id').value;
+            const doctor_id = document.getElementById('doctor_id').value;
+            const medication_name = document.getElementById('medication_name').value;
+            const dosage = document.getElementById('dosage').value;
+            const frequency = document.getElementById('frequency').value;
+            const duration = document.getElementById('duration').value;
+            const notes = document.getElementById('notes').value;
+
+            fetch(`${API_BASE}/api/prescriptions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ patient_id, doctor_id, medication_name, dosage, frequency, duration, notes })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Prescription added successfully!');
+                    loadPrescriptions();
+                    resetForm();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error adding prescription: ' + error.message);
+            });
+        }
+
+        function updatePrescription() {
+            const patient_id = document.getElementById('patient_id').value;
+            const doctor_id = document.getElementById('doctor_id').value;
+            const medication_name = document.getElementById('medication_name').value;
+            const dosage = document.getElementById('dosage').value;
+            const frequency = document.getElementById('frequency').value;
+            const duration = document.getElementById('duration').value;
+            const notes = document.getElementById('notes').value;
+
+            fetch(`${API_BASE}/api/prescriptions/${editingPrescriptionId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ patient_id, doctor_id, medication_name, dosage, frequency, duration, notes })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Prescription updated successfully!');
+                    loadPrescriptions();
+                    resetForm();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating prescription: ' + error.message);
+            });
+        }
+
+        function loadPrescriptions() {
+            fetch(`${API_BASE}/api/prescriptions`)
+            .then(response => response.json())
+            .then(prescriptions => {
+                const tbody = document.querySelector('#prescriptionsTable tbody');
+                tbody.innerHTML = '';
+                prescriptions.forEach(p => {
+                    const row = `
+                        <tr>
+                            <td>${p.id}</td>
+                            <td>${p.patient_name}</td>
+                            <td>${p.doctor_name}</td>
+                            <td>${p.medication_name}</td>
+                            <td>${p.dosage}</td>
+                            <td>${p.status}</td>
+                            <td>
+                                <button onclick="editPrescription(${p.id})">Edit</button>
+                                <button onclick="deletePrescription(${p.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading prescriptions: ' + error.message);
+            });
+        }
+
+        function editPrescription(id) {
+            fetch(`${API_BASE}/api/prescriptions/${id}`)
+            .then(response => response.json())
+            .then(prescription => {
+                document.getElementById('patient_id').value = prescription.patient_id;
+                document.getElementById('doctor_id').value = prescription.doctor_id;
+                document.getElementById('medication_name').value = prescription.medication_name;
+                document.getElementById('dosage').value = prescription.dosage;
+                document.getElementById('frequency').value = prescription.frequency;
+                document.getElementById('duration').value = prescription.duration;
+                document.getElementById('notes').value = prescription.notes || '';
+                editingPrescriptionId = id;
+                document.querySelector('button[type="submit"]').textContent = 'Update Prescription';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading prescription data: ' + error.message);
+            });
+        }
+
+        function resetForm() {
+            editingPrescriptionId = null;
+            document.getElementById('addPrescriptionForm').reset();
+            document.querySelector('button[type="submit"]').textContent = 'Prescribe';
+        }
+
+        function deletePrescription(id) {
+            if (confirm('Are you sure you want to delete this prescription?')) {
+                fetch(`${API_BASE}/api/prescriptions/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert('Prescription deleted successfully!');
+                        loadPrescriptions();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting prescription: ' + error.message);
+                });
+            }
+        }
+    </script>
+
+</body>
+</html>
